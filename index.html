@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taskly — a simple task list</title>
+<meta name="description" content="Taskly is a small task list app that saves your tasks in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --ink:#141a2b; --muted:#6b7690; --line:#e3e8f2;
+    --accent:#4f46e5; --accent-soft:#eef0ff; --green:#10b981; --danger:#ef4444;
+    --shadow:0 24px 50px -30px rgba(20,26,43,.45); --radius:18px;
+  }
+  html[data-theme="dark"]{
+    --bg:#0d1220; --panel:#151d31; --ink:#e8ecf8; --muted:#93a0bd; --line:#232e4a;
+    --accent:#818cf8; --accent-soft:#1e2547; --green:#34d399; --danger:#f87171;
+    --shadow:0 24px 50px -28px rgba(0,0,0,.85);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+    background:var(--bg);color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.6;
+    transition:background .25s ease,color .25s ease;
+    background-image:radial-gradient(700px 400px at 80% -10%, rgba(79,70,229,.12), transparent 70%);
+    padding:40px 16px 64px}
+  .app{width:min(620px,100%);margin:0 auto;padding-block:8px}
+  .top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;letter-spacing:-.02em}
+  .logo .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--accent),#8b5cf6);color:#fff;box-shadow:0 8px 18px -8px rgba(79,70,229,.8)}
+  .logo .mark svg{width:18px;height:18px}
+  .theme-btn{margin-inline-start:auto;background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer;transition:.2s}
+  .theme-btn:hover{color:var(--ink);border-color:var(--accent)}
+  .theme-btn svg{width:18px;height:18px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden}
+  .head{padding:26px 26px 20px;border-bottom:1px solid var(--line)}
+  h1{margin:0 0 6px;font-size:1.45rem;letter-spacing:-.02em}
+  .sub{margin:0;color:var(--muted);font-size:.9rem}
+  .progress{margin-top:18px;height:6px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
+  .progress i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),var(--green));transition:width .35s cubic-bezier(.4,0,.2,1)}
+
+  form.add{display:flex;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line)}
+  form.add input{flex:1;min-width:0;font-family:inherit;font-size:.96rem;padding:12px 15px;border-radius:12px;
+    border:1.5px solid var(--line);background:var(--bg);color:var(--ink);transition:.2s}
+  form.add input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+  form.add input::placeholder{color:var(--muted)}
+  .add-btn{font-family:inherit;font-weight:600;font-size:.92rem;padding:0 20px;border-radius:12px;border:0;cursor:pointer;
+    background:var(--accent);color:#fff;display:flex;align-items:center;gap:7px;transition:.2s;white-space:nowrap}
+  .add-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .add-btn:active{transform:translateY(0)}
+
+  .filters{display:flex;gap:6px;padding:14px 22px;border-bottom:1px solid var(--line)}
+  .filter{font-family:inherit;font-size:.85rem;font-weight:500;color:var(--muted);background:transparent;
+    border:1px solid transparent;padding:7px 14px;border-radius:99px;cursor:pointer;transition:.18s}
+  .filter:hover{color:var(--ink)}
+  .filter.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .count{margin-inline-start:auto;font-size:.8rem;color:var(--muted);align-self:center;padding-inline-end:4px}
+
+  ul.tasks{list-style:none;margin:0;padding:8px 12px 12px;max-height:52vh;overflow-y:auto}
+  .task{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:12px;transition:background .18s}
+  .task:hover{background:var(--bg)}
+  .task + .task{border-top:1px solid var(--line)}
+  .check{width:22px;height:22px;flex:0 0 auto;border-radius:7px;border:2px solid var(--line);
+    background:transparent;cursor:pointer;display:grid;place-items:center;padding:0;transition:.18s}
+  .check:hover{border-color:var(--accent)}
+  .check svg{width:13px;height:13px;stroke:#fff;stroke-width:3;fill:none;opacity:0;transition:.18s}
+  .task.done .check{background:var(--green);border-color:var(--green)}
+  .task.done .check svg{opacity:1}
+  .task .text{flex:1;font-size:.95rem;word-break:break-word;transition:.18s}
+  .task.done .text{text-decoration:line-through;color:var(--muted)}
+  .task .meta{font-size:.72rem;color:var(--muted);white-space:nowrap}
+  .del{background:none;border:0;cursor:pointer;color:var(--muted);padding:6px;border-radius:8px;line-height:0;
+    opacity:0;transition:.18s}
+  .task:hover .del,.task:focus-within .del{opacity:1}
+  .del:hover{color:var(--danger);background:rgba(239,68,68,.1)}
+  .del svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none}
+
+  .empty{padding:44px 24px;text-align:center;color:var(--muted)}
+  .empty svg{width:46px;height:46px;opacity:.35;margin-bottom:12px;stroke:currentColor;fill:none;stroke-width:1.5}
+  .empty p{margin:0;font-size:.9rem}
+  .empty strong{display:block;color:var(--ink);font-size:.98rem;margin-bottom:4px}
+
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;
+    border-top:1px solid var(--line);font-size:.82rem;color:var(--muted);flex-wrap:wrap}
+  .clear{background:none;border:0;font-family:inherit;font-size:.82rem;color:var(--muted);cursor:pointer;
+    padding:6px 10px;border-radius:8px;transition:.18s}
+  .clear:hover{color:var(--danger);background:rgba(239,68,68,.08)}
+  .clear:disabled{opacity:.4;cursor:default;background:none;color:var(--muted)}
+  .hint{text-align:center;color:var(--muted);font-size:.78rem;margin-top:18px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);
+    font-size:.85rem;padding:11px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:20}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:520px){
+    body{padding:24px 12px 48px}
+    .head{padding:22px 20px 18px}
+    form.add{padding:16px}
+    .add-btn span{display:none}
+    .add-btn{padding:0 15px}
+    .filters{padding:12px 14px;gap:2px}
+    .count{display:none}
+    ul.tasks{padding:6px 8px 10px}
+    .del{opacity:1}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="logo">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12.5 9.5 18 20 6.5"/></svg>
+      </span>
+      Taskly
+    </div>
+    <button class="theme-btn" id="themeBtn" aria-label="Switch theme" title="Switch theme">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <h1>My tasks</h1>
+      <p class="sub" id="subLine">Nothing here yet — add your first task.</p>
+      <div class="progress"><i id="bar"></i></div>
+    </div>
+
+    <form class="add" id="addForm" autocomplete="off">
+      <input id="newTask" type="text" placeholder="What do you need to do?" aria-label="New task" maxlength="140">
+      <button class="add-btn" type="submit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Add</span>
+      </button>
+    </form>
+
+    <div class="filters" role="tablist" aria-label="Filter tasks">
+      <button class="filter active" data-filter="all" role="tab" aria-selected="true">All</button>
+      <button class="filter" data-filter="active" role="tab" aria-selected="false">Active</button>
+      <button class="filter" data-filter="done" role="tab" aria-selected="false">Done</button>
+      <span class="count" id="count"></span>
+    </div>
+
+    <ul class="tasks" id="list" aria-live="polite"></ul>
+
+    <div class="foot">
+      <span id="footNote">Saved in this browser</span>
+      <button class="clear" id="clearDone" disabled>Clear completed</button>
+    </div>
+  </div>
+
+  <p class="hint">Everything is saved in your browser (localStorage). No account, no server.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const STORE = 'taskly.tasks.v1';
+  const THEME = 'taskly.theme.v1';
+  const listEl = document.getElementById('list');
+  const form = document.getElementById('addForm');
+  const input = document.getElementById('newTask');
+  const countEl = document.getElementById('count');
+  const subEl = document.getElementById('subLine');
+  const bar = document.getElementById('bar');
+  const clearBtn = document.getElementById('clearDone');
+  const footNote = document.getElementById('footNote');
+  const toast = document.getElementById('toast');
+  const filters = document.querySelectorAll('.filter');
+
+  let tasks = load();
+  let filter = 'all';
+
+  // first visit: start with three example tasks so the app is not an empty shell
+  let seeded = '1';
+  try { seeded = localStorage.getItem('taskly.seeded'); } catch (e) {}
+  if (!tasks.length && !seeded) {
+    const now = Date.now();
+    tasks = [
+      { id: 'demo-1', text: 'Review the layout on a phone', done: false, ts: now - 1000 * 60 * 60 * 2 },
+      { id: 'demo-2', text: 'Write the contact section copy', done: false, ts: now - 1000 * 60 * 90 },
+      { id: 'demo-3', text: 'Push the project to GitHub', done: true, ts: now - 1000 * 60 * 30 }
+    ];
+    try { localStorage.setItem('taskly.seeded', '1'); } catch (e) {}
+    save();
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE);
+      const data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data : [];
+    } catch (e) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(tasks)); } catch (e) {}
+  }
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toast.classList.remove('show'), 1900);
+  }
+  function timeLabel(ts) {
+    const d = new Date(ts);
+    const today = new Date();
+    const sameDay = d.toDateString() === today.toDateString();
+    return sameDay
+      ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  }
+
+  function render() {
+    const shown = tasks.filter(t => filter === 'all' || (filter === 'active' ? !t.done : t.done));
+    listEl.innerHTML = '';
+
+    if (!tasks.length) {
+      listEl.innerHTML = '<li class="empty">' +
+        '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>' +
+        '<strong>No tasks yet</strong><p>Add one above and it will stay here after you refresh.</p></li>';
+    } else if (!shown.length) {
+      listEl.innerHTML = '<li class="empty">' +
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5 11 15l4.5-5"/></svg>' +
+        '<strong>' + (filter === 'done' ? 'Nothing completed yet' : 'All caught up') + '</strong>' +
+        '<p>' + (filter === 'done' ? 'Tick a task to mark it done.' : 'No active tasks left.') + '</p></li>';
+    } else {
+      shown.forEach(t => {
+        const li = document.createElement('li');
+        li.className = 'task' + (t.done ? ' done' : '');
+        li.dataset.id = t.id;
+
+        const btn = document.createElement('button');
+        btn.className = 'check';
+        btn.type = 'button';
+        btn.setAttribute('aria-label', t.done ? 'Mark as not done' : 'Mark as done');
+        btn.setAttribute('aria-pressed', String(!!t.done));
+        btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
+        btn.addEventListener('click', () => toggle(t.id));
+
+        const span = document.createElement('span');
+        span.className = 'text';
+        span.textContent = t.text;
+
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = timeLabel(t.ts);
+
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.type = 'button';
+        del.setAttribute('aria-label', 'Delete task');
+        del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>';
+        del.addEventListener('click', () => remove(t.id));
+
+        li.append(btn, span, meta, del);
+        listEl.appendChild(li);
+      });
+    }
+
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const active = total - done;
+    countEl.textContent = total ? active + ' left' : '';
+    bar.style.width = total ? Math.round((done / total) * 100) + '%' : '0%';
+    subEl.textContent = !total
+      ? 'Nothing here yet — add your first task.'
+      : done === total
+        ? 'All ' + total + ' tasks done. Nice.'
+        : active + ' of ' + total + ' left to do.';
+    clearBtn.disabled = done === 0;
+    footNote.textContent = total ? done + ' done · ' + active + ' open' : 'Saved in this browser';
+  }
+
+  function add(text) {
+    const clean = text.trim().replace(/\s+/g, ' ');
+    if (!clean) return;
+    tasks.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), text: clean, done: false, ts: Date.now() });
+    save(); render();
+    showToast('Task added');
+  }
+  function toggle(id) {
+    const t = tasks.find(x => x.id === id);
+    if (!t) return;
+    t.done = !t.done;
+    save(); render();
+  }
+  function remove(id) {
+    tasks = tasks.filter(x => x.id !== id);
+    save(); render();
+    showToast('Task deleted');
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    add(input.value);
+    input.value = '';
+    input.focus();
+  });
+
+  filters.forEach(f => f.addEventListener('click', () => {
+    filters.forEach(x => { x.classList.remove('active'); x.setAttribute('aria-selected', 'false'); });
+    f.classList.add('active');
+    f.setAttribute('aria-selected', 'true');
+    filter = f.dataset.filter;
+    render();
+  }));
+
+  clearBtn.addEventListener('click', () => {
+    const before = tasks.length;
+    tasks = tasks.filter(t => !t.done);
+    save(); render();
+    showToast((before - tasks.length) + ' completed task(s) cleared');
+  });
+
+  // theme
+  const themeBtn = document.getElementById('themeBtn');
+  const themeIcon = document.getElementById('themeIcon');
+  const sun = '<path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M18.4 5.6l1.4-1.4M4.2 19.8l1.4-1.4"/><circle cx="12" cy="12" r="4"/>';
+  const moon = '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/>';
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    themeIcon.innerHTML = t === 'dark' ? sun : moon;
+    try { localStorage.setItem(THEME, t); } catch (e) {}
+  }
+  let savedTheme = 'light';
+  try { savedTheme = localStorage.getItem(THEME) || 'light'; } catch (e) {}
+  setTheme(savedTheme);
+  themeBtn.addEventListener('click', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  render();
+  if (!tasks.length) input.focus();
+})();
+</script>
+</body>
+</html>
