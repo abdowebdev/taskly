@@ -95,6 +95,11 @@
   .clear:hover{color:var(--danger);background:rgba(239,68,68,.08)}
   .clear:disabled{opacity:.4;cursor:default;background:none;color:var(--muted)}
   .hint{text-align:center;color:var(--muted);font-size:.78rem;margin-top:18px}
+  .demo-bar{background:var(--accent-soft);border:1px solid var(--line);color:var(--ink);
+    border-radius:14px;padding:11px 16px;margin-bottom:14px;font-size:.82rem;line-height:1.55;text-align:center;display:grid;gap:2px}
+  .demo-bar b{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;
+    padding:1px 9px;font-size:.7rem;font-weight:700;margin-inline-end:7px;vertical-align:middle}
+  .demo-bar .en{display:block;font-size:.75rem;color:var(--muted)}
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);
     font-size:.85rem;padding:11px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:20}
   .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -114,6 +119,10 @@
 </head>
 <body>
 <div class="app">
+  <div class="demo-bar" role="note">
+    <span><b>تطبيق تجريبي</b>ده نموذج من أعمال عبدالرحمن للبورتفوليو — مش منتج حقيقي، ومفيش حسابات ولا سيرفر.</span>
+    <span class="en">Demo app — a sample portfolio project, not a real product.</span>
+  </div>
   <div class="top">
     <div class="logo">
       <span class="mark">
